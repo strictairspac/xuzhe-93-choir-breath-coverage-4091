@@ -1,4 +1,4 @@
-import type { Finding, Item, Parameters, Result } from '../core/types'
+import type { BreathEntry, Finding, GapWindow, Item, Parameters, Result } from '../core/types'
 
 type Segment = { start: number; end: number; voices: number }
 const read = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value : NaN
@@ -40,6 +40,7 @@ export function evaluate(items: Item[], parameters: Parameters): Result {
   }
 
   const duration = settingsValid ? Math.round(length * 60 / tempo * 1e6) : 0
+  const entries: BreathEntry[] = []
   const parts = settingsValid ? [...groups].map(([group, team]) => {
     const events = new Map<number, number>([[0, 0], [duration, 0]])
     for (const item of team) {
@@ -47,6 +48,10 @@ export function evaluate(items: Item[], parameters: Parameters): Result {
       const breathing = read(item.values.duration)
       const start = Math.round(beat * 60 / tempo * 1e6)
       const end = Math.min(duration, Math.round((beat * 60 / tempo + breathing) * 1e6))
+      entries.push({
+        id: item.id, name: item.name, group, beat, duration: breathing,
+        start, end: end > start ? end : start,
+      })
       if (end <= start) continue
       events.set(start, (events.get(start) ?? 0) - 1)
       events.set(end, (events.get(end) ?? 0) + 1)
@@ -57,6 +62,7 @@ export function evaluate(items: Item[], parameters: Parameters): Result {
   }) : []
   let gapCount = 0
   let gapDuration = 0
+  const gapWindows: GapWindow[] = []
   for (const part of parts) {
     const gaps: Segment[] = []
     for (const segment of part.segments) {
@@ -73,6 +79,10 @@ export function evaluate(items: Item[], parameters: Parameters): Result {
     gaps.forEach((gap, index) => {
       gapCount++
       gapDuration += gap.end - gap.start
+      gapWindows.push({
+        group: part.group, index,
+        start: gap.start, end: gap.end, voices: gap.voices, minimum,
+      })
       findings.push({
         id: `gap-${part.group}-${index}`, title: `${part.group} · 第 ${index + 1} 段`,
         detail: `${seconds(gap.start)}–${seconds(gap.end)} 秒内最低 ${gap.voices} 人，比要求少 ${minimum - gap.voices} 人。`,
@@ -90,6 +100,8 @@ export function evaluate(items: Item[], parameters: Parameters): Result {
       { label: '累计缺口时长', value: `${seconds(gapDuration)} 秒`, detail: '各声部缺口时长相加' },
     ],
     findings,
+    gaps: gapWindows,
+    entries,
     plot: {
       title: '各声部最低发声人数', unit: '人', variant: 'bars',
       marks: parts.map(part => ({ label: part.group, value: part.lowest, limit: minimum })),

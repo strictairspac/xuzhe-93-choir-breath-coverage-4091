@@ -1,3 +1,5 @@
+import { seedRecords } from '../domain/records'
+import { seedRuns } from '../domain/seedRuns'
 import { meta } from './workspace'
 import type { State } from './types'
 
@@ -11,6 +13,15 @@ export function readState(): State | undefined {
     return data
   } catch {
     return undefined
+  }
+}
+
+export function initialState(): State {
+  return {
+    items: structuredClone(seedRecords),
+    runs: seedRuns(),
+    handoffs: [],
+    role: 'operator',
   }
 }
 

@@ -5,15 +5,40 @@ export type Scenario = { name: string; description: string; values: Record<strin
 export type Tone = 'good' | 'warn' | 'neutral'
 export type Finding = { id: string; title: string; detail: string; value: string; tone: Tone }
 export type Metric = { label: string; value: string; detail: string }
+export type GapWindow = {
+  group: string
+  index: number
+  start: number
+  end: number
+  voices: number
+  minimum: number
+}
+export type BreathEntry = {
+  id: string
+  name: string
+  group: string
+  beat: number
+  duration: number
+  start: number
+  end: number
+}
 export type Mark = { label: string; value: number; limit?: number; group?: string }
 export type PlotBlock = { x: number; y: number; width: number; height: number; label?: string; tone?: Tone }
 export type PlotPath = { points: [number, number][]; tone?: Tone; color?: string; filled?: boolean }
 export type PlotLayout = { width: number; height: number; blocks?: PlotBlock[]; paths?: PlotPath[] }
 export type Plot = { title: string; unit: string; marks: Mark[]; variant: 'bars' | 'line' | 'range' | 'matrix' | 'stack'; layout?: PlotLayout }
-export type Result = { headline: string; summary: string; metrics: Metric[]; findings: Finding[]; plot: Plot }
+export type Result = { headline: string; summary: string; metrics: Metric[]; findings: Finding[]; plot: Plot; gaps: GapWindow[]; entries: BreathEntry[] }
 export type Parameters = Record<string, InputValue>
 
 export type Role = 'operator' | 'reviewer' | 'reader'
-export type Snapshot = { id: string; at: string; scenario: string; parameters: Parameters; inputs: string[]; result: Result }
+export type Snapshot = {
+  id: string
+  at: string
+  scenario: string
+  parameters: Parameters
+  inputs: string[]
+  entries: BreathEntry[]
+  result: Result
+}
 export type Handoff = { runId: string; at: string; note: string }
 export type State = { items: Item[]; runs: Snapshot[]; handoffs: Handoff[]; role: Role }

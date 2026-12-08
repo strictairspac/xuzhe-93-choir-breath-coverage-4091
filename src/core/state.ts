@@ -1,12 +1,12 @@
-import { fields, seedRecords } from '../domain/records'
+import { fields } from '../domain/records'
 import { controls } from '../domain/controls'
-import { readState, writeState } from './storage'
+import { initialState, readState, writeState } from './storage'
 import { evaluate } from '../domain/analysis'
 import { validateFields } from './validation'
 import type { Item, Parameters, Role, Snapshot, State } from './types'
 
 export function createWorkspace() {
-  let current: State = readState() ?? { items: structuredClone(seedRecords), runs: [], handoffs: [], role: 'operator' }
+  let current: State = readState() ?? initialState()
   const observers = new Set<() => void>()
 
   function commit(next: State) {
@@ -45,13 +45,15 @@ export function createWorkspace() {
       const error = validateFields(controls, parameters)
       if (error) return error
       try {
+        const result = evaluate(items, parameters)
         const run: Snapshot = {
           id: crypto.randomUUID(),
           at: new Date().toISOString(),
           scenario,
           parameters: { ...parameters },
           inputs: items.map(item => item.name + ' · ' + item.id),
-          result: evaluate(items, parameters),
+          entries: result.entries.map(entry => ({ ...entry })),
+          result,
         }
         return commit({ ...current, runs: [run, ...current.runs] })
       } catch {
